@@ -13,6 +13,7 @@ format:
     smaller: false
     width: 1280
     height: 720
+    embed-resources: true
 
 course: "Capstone Projects in Data Science"
 bibliography: references.bib
@@ -246,9 +247,7 @@ df %>%
 | Low | 31.4% |
 | Not Assessed | 26.6% |
 
-::: {.callout-warning appearance="simple"}
-People never formally assessed returned at a **lower** rate than the Low-risk group. The reason for the missing assessment is unknown.
-:::
+
 :::
 :::
 
@@ -529,7 +528,6 @@ Separate baseline hazard for each release category; shared coefficients for ever
 
 **Questions?**
 
-Full write-up: [Link to report](https://ahunter99.github.io/IDC6940_CoxModel/)
 
 
 
