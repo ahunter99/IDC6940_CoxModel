@@ -1,0 +1,23 @@
+/*-- scss:defaults --*/
+$body-bg: #f7f2e9;
+$body-color: #182d40;
+$link-color: #96472f;
+$presentation-heading-color: #152b3e;
+
+/*-- scss:rules --*/
+.reveal .slides section h2 {
+  border-bottom: 3px solid #bc694d;
+  padding-bottom: 0.2em;
+}
+
+.reveal .hero-stat {
+  color: #f1bf74;
+  font-size: 3em;
+  font-weight: 750;
+  line-height: 1;
+  margin-bottom: 0.25em;
+}
+
+.reveal .slide:not(.dark-slide) table tbody tr:nth-child(even) {
+  background-color: #eee5d8;
+}

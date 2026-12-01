@@ -5,7 +5,7 @@ author: "Sophia Bamman Craig & Aliyah Hunter"
 
 format:
   revealjs:
-    theme: simple
+    theme: [simple, slides-theme.scss]
     slide-number: true
     transition: fade
     incremental: false
@@ -140,7 +140,7 @@ Our question: which demographic, risk, offense, and release characteristics are 
 **Variables used**
 
 - Age at release
-- Sex, race
+- Sex
 - Risk classification
 - Offense type
 - Release supervision reason
@@ -428,7 +428,7 @@ Scaled Schoenfeld residual tests on the initial model:
 | Age | — | 0.115 |
 
 
-Several predictor effects **vary over follow-up**. A single hazard ratio may not describe them well — exactly what Bellera et al. [-@bellera2010] warn about.
+Several predictor effects **vary over follow-up**. A single hazard ratio may not describe them well — exactly what Bellera et al. [-@bellera2010] warned about.
 
 Release reason showed the strongest violation → **stratify on it**.
 
