@@ -79,20 +79,6 @@ zph_strat <- cox.zph(cox_strat)
 ```
 
 
-## The Question {.smaller}
-
-- Roughly **one in three** people released from Iowa prisons returns within three years.
-
-- Two people can both return within that window — one after **30 days**, the other after **two years**.
-
-- A yes/no measure counts those identically.
-
-
-**If we only ask *whether* reincarceration happened, we miss when it happened — and when is what reentry programming has to plan around.**
-. . .
-
----
-
 ## Why Timing Matters
 
 ::: {.columns}
@@ -232,9 +218,14 @@ df %>%
 | Public Order | 31.8% |
 | Violent | 29.2% |
 
+::: {.column width="50%"}
 **Sex**
 
-- Male 38.0% · Female 30.0%
+| Sex | Rate |
+|-------|-----:|
+| Male | 38.0% |
+| Female | 30.0% |
+:::
 :::
 
 ::: {.column width="50%"}
@@ -487,11 +478,11 @@ Separate baseline hazard for each release category; shared coefficients for ever
 
 ## Limitations {.smaller}
 
-- **Individual identifiers are fully redacted**, so we cannot verify whether one person contributes multiple release records — a possible violation of the independence assumption.
+- We could not verify whether one person contributes multiple release records — a possible violation of the independence assumption.
 
-- **Follow-up duration could not be verified.** Censoring at 1,095 days is an analytical assumption, not confirmed event-free observation.
+- **Follow-up duration could not be verified.** Censoring at 1,095 days is our assumption, not confirmed event-free observation.
 
-- **Recidivism is the agency's definition** — return to prison for any reason, combining new offenses with technical violations.
+- **No measure of time served.** The data records neither total time incarcerated nor prior incarcerations which are both established correlates of recidivism and tied to release pathway. 
 
 - **Out-of-jurisdiction returns are invisible**, which almost certainly explains the very low detainer-group hazards.
 
