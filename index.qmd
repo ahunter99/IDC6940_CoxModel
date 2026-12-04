@@ -160,7 +160,7 @@ dependence. [@msk2024] emphasized that the Cox model's main value was
 that it could isolate each covariate's independent contribution to
 hazard while controlling for the others. However, they cautioned that
 the PH assumption itself, along with the interpretation of complex
-covariate interactions, remained a limitations of this approach.
+covariate interactions, remained a limitation of this approach.
 [@dirick2017] took this comparative approach even further in a
 credit-risk context. They benchmarked Cox PH against accelerated failure
 time models, spline-based Cox extensions, and mixture cure models
@@ -301,10 +301,7 @@ Time at risk began on the date of release from prison. For records with
 a return to prison, the event time was the reported number of days from
 release to reincarceration. Six same-day returns were recorded as 0 days
 and assigned an event time of 0.5 days for the analysis. For records
-with no reported return, follow-up was right-censored at 1,095 days, a
-fixed-day approximation of Iowa’s three-year reporting window. Both
-`days_to_recid` and `survival_time_months` were blank for these records,
-so shorter follow-up could not be verified.
+with no reported return, follow-up was right-censored at 1,095 days. The Iowa Department of Corrections notes that the dataset reports each individual's reincarceration status over a three-year period. Therefore, the three-year follow-up limit was used as the censoring time.
 
 This analysis looks at reincarceration outcomes for 31,700 individuals
 who were followed for up to three years after release, three cases
@@ -503,9 +500,7 @@ Of the 20 randomly sampled individuals, six had recorded reincarceration
 events occurring at approximately 335, 335, 415, 480, 497, and 760 days
 after release. The remaining 14 individuals had no recorded
 reincarceration event and were right-censored at the assumed 1,095-day
-(three-year) cutoff. Because actual follow-up sessions could not be
-verified, these censoring times reflect an analytical assumption rather
-than confirmed event-free observation.
+(three-year) cutoff. Because the dataset gives no individual last-observed date, this censoring time is an approximation of each person's follow-up rather than a recorded date
 
 
 ### Modeling and Results
@@ -868,8 +863,7 @@ ranked the order of reincarceration for approximately 63.8% of comparable
 pairs.
 
 Age was negatively associated with reincarceration, with each additional year 
-of age corresponding to an approximately 1.4% lower estimated hazard (HR = 0 
-986, 95% CI: 0.984–0.987). Males had a 28.9% higher estimated hazard than 
+of age corresponding to an approximately 1.4% lower estimated hazard (HR = 0.986, 95% CI: 0.984–0.987). Males had a 28.9% higher estimated hazard than 
 females (HR = 1.289, 95% CI: 1.216–1.367). Compared with individuals 
 classified as low risk, those classified as moderate and high risk had 
 estimated hazards that were 18.0% and 51.5% higher, respectively.
@@ -894,8 +888,7 @@ ability to observe reincarceration. Parole to an out-of-state detainer did not
 differ significantly from the reference group (HR = 1.02, p = 0.871).
 
 Individuals without a recorded risk classification exhibited a 13.3% lower 
-estimated hazard than those classified as low risk (HR = 0.867, 95% CI: 0.
-774–0.972). However, this finding should be interpreted cautiously because the 
+estimated hazard than those classified as low risk (HR = 0.867, 95% CI: 0.774–0.972). However, this finding should be interpreted cautiously because the 
 reasons for missing risk assessments were unknown.
 
 All estimates were adjusted for the other covariates included in the model. 
@@ -1177,8 +1170,7 @@ classification, and offense type.
 The estimated hazard ratios remained relatively consistent following 
 stratification. Each additional year of age was associated with an 
 approximately 1.4% lower estimated hazard of reincarceration (HR = 0.986), 
-while males exhibited a 29.0% higher estimated hazard than females (HR = 1.
-290). Individuals classified as high risk continued to exhibit a substantially 
+while males exhibited a 29.0% higher estimated hazard than females (HR = 1.290). Individuals classified as high risk continued to exhibit a substantially 
 higher estimated hazard than those classified as low risk (HR = 1.511, 95% CI: 
 1.442–1.583).
 
@@ -1216,103 +1208,158 @@ categories, additional approaches, such as predictor-by-time interactions, may
 be necessary to more accurately characterize the time-varying associations of 
 the remaining predictors.
 
+### Time-Varying Effects: Piecewise Cox Model
+
+Stratifying by release reason reduced, but did not remove, the violations
+of the proportional hazards assumption: sex, risk classification, and
+offense type still had significant Schoenfeld residual tests. To model
+effects that change over follow-up, we split each person's time into five
+periods (0–90, 91–180, 181–365, 366–730, and 731–1,095 days) using
+`survSplit()` and let the effects of sex, risk classification, and offense
+type differ by period. Release reason remained a stratification variable.
+Age met the assumption in both earlier models, so it kept a single
+coefficient. Each period-specific hazard ratio is the effect of a
+predictor among people still free of reincarceration at the start of
+that period.
+
+```{r tv-fit}
+#| code-fold: true
+
+df <- df |>
+  mutate(male = as.integer(sex == "Male"))
+
+period_cuts   <- c(90, 180, 365, 730)
+period_labels <- c("0-90", "91-180", "181-365", "366-730", "731-1095")
+
+df_tv <- survSplit(
+  Surv(time_days, event) ~ .,
+  data    = df,
+  cut     = period_cuts,
+  episode = "period"
+) |>
+  mutate(period = factor(period, labels = period_labels))
+
+cox_tv <- coxph(
+  Surv(tstart, time_days, event) ~
+    age_c +
+    male:period +
+    risk_ranking:period +
+    exit_type:period +
+    strata(exit_sup_reason),
+  data = df_tv,
+  ties = "efron"
+)
+
+ph_tv <- cox.zph(cox_tv)
+```
+
+```{r tv-hr-table}
+#| label: tbl-tv-hr
+#| tbl-cap: "Period-Specific Hazard Ratios (95% CI), Stratified by Release Reason"
+#| code-fold: true
+tv_hr <- broom::tidy(cox_tv, exponentiate = TRUE, conf.int = TRUE) |>
+  filter(term != "age_c") |>
+  mutate(
+    period = str_extract(term, "(?<=period)[0-9]+-[0-9]+"),
+    period = factor(period, levels = period_labels),
+    predictor = term |>
+      str_remove_all("period[0-9]+-[0-9]+") |>
+      str_remove_all(":") |>
+      str_replace("^male$", "Male (vs. Female)") |>
+      str_replace("^risk_ranking", "Risk: ") |>
+      str_replace("^exit_type", "Offense: "),
+    cell = sprintf("%.2f (%.2f–%.2f)", estimate, conf.low, conf.high)
+  )
+
+tv_hr |>
+  select(predictor, period, cell) |>
+  pivot_wider(names_from = period, values_from = cell) |>
+  gt() |>
+  tab_header(
+    title = "Period-Specific Hazard Ratios",
+    subtitle = "Days since release; reference groups: Female, Low risk, Drug offense"
+  ) |>
+  cols_label(predictor = "Predictor") |>
+  tab_source_note(
+    sprintf(
+      "Age (per year, single effect): HR = %.3f. Model stratified by release reason.",
+      exp(coef(cox_tv)["age_c"])
+    )
+  )
+```
+
+```{r tv-hr-plot}
+#| label: fig-tv-hr
+#| fig-cap: "Hazard ratios by period since release (95% CI). The dashed line marks HR = 1."
+#| code-fold: true
+#| fig-width: 10
+#| fig-height: 6
+tv_hr |>
+  ggplot(aes(x = period, y = estimate, group = predictor)) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high),
+                  colour = "#3a86d4", size = 0.3) +
+  geom_line(colour = "#3a86d4", alpha = 0.5) +
+  facet_wrap(~ predictor, ncol = 4) +
+  scale_y_log10() +
+  labs(x = "Days since release", y = "Hazard ratio (log scale)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r tv-ph-table}
+#| label: tbl-tv-ph
+#| tbl-cap: "Proportional Hazards Tests for the Piecewise Model"
+#| code-fold: true
+as_tibble(ph_tv$table, rownames = "term") |>
+  mutate(term = recode(term,
+    age_c               = "Age (centered)",
+    `male:period`       = "Sex × period",
+    `period:risk_ranking` = "Risk classification × period",
+    `period:exit_type`  = "Offense type × period",
+    GLOBAL              = "Global"
+  )) |>
+  gt() |>
+  cols_label(term = "Term", chisq = "Chi-square", df = "df", p = "p-value") |>
+  fmt_number(columns = chisq, decimals = 2) |>
+  fmt_number(columns = p, decimals = 3)
+```
+
+The piecewise model showed no statistically significant evidence of remaining proportional hazards violations (global χ² = 39.28, df = 41, p = 0.547). It also fit better than the
+stratified model with constant effects (AIC 214,240 vs. 214,298).
+
+The piecewise model shows when each effect is strongest. In the first 90
+days, men and women had about the same hazard (HR = 1.03, 95% CI
+0.82–1.30). The male hazard ratio then rose steadily, to 1.42 (1.24–1.63)
+after two years. Offense type reversed direction. In the first 90 days,
+people released for property (HR = 1.40), public order (1.65), and other
+offenses (1.43) returned faster than people released for drug offenses.
+The associations between offense type and reincarceration varied across follow-up periods. During the first 90 days, individuals released for property, public order, and other offenses had higher estimated hazards than those released for drug offenses. However, by days 181–365, property and public order offenses were associated with lower estimated hazards. These differences persisted through the remaining follow-up periods. People
+released for violent offenses had about the same hazard as drug offenders
+in the first 90 days (0.96) but a lower hazard after that (about 0.56–0.70).
+A high risk classification predicted reincarceration after 90 days
+(HR about 1.5), but not clearly in the first 90 days (1.18, 0.98–1.43).
+People who were not assessed had a lower hazard than low-risk people only
+after the first year. A single hazard ratio averaged these early and late
+effects. The effects that change sign over time explain why the stratified
+model still failed the proportional hazards tests, especially for offense
+type.
+
+
 ## Discussion
 
-This study examined factors associated with time to reincarceration following 
-release from Iowa prisons and evaluated the suitability of the Cox 
-proportional hazards model for characterizing these relationships. The results 
-demonstrated that both the occurrence and timing of reincarceration varied 
-across demographic characteristics, risk classifications, offense types, and 
-release reasons.
+Across the 31,700 Iowa prison releases analyzed, reincarceration was shaped by a mix of individual characteristics, risk scores, and release conditions. Older individuals had a slightly lower hazard of returning to prison, while men and people classified as high risk returned at noticeably higher rates. These patterns align with standard recidivism trends and confirm that Iowa's risk classifications capture meaningful differences in post-release outcomes.
 
-Among the demographic characteristics examined, increasing age was associated 
-with a lower estimated hazard of reincarceration, while males exhibited a 
-higher estimated hazard than females. Risk classification also distinguished 
-reincarceration outcomes, with individuals classified as high risk exhibiting 
-substantially higher estimated hazards than those classified as low risk. 
-These findings suggest that demographic characteristics and existing risk 
-classifications provide relevant information when examining reincarceration 
-outcomes.
+Release reason stood out as the strongest driver of differences in both the Kaplan-Meier curves and the initial Cox model. Compared to people who maxed out their sentences, individuals granted parole ($HR = 1.89$), paroled to an Iowa detainer ($HR = 2.60$), or released to a special sentence ($HR = 2.83$) faced substantially higher hazards of reincarceration. Rather than suggesting that parole itself causes recidivism, this likely reflects how supervision works in practice: people under active parole or special sentences can be sent back to prison for technical violations, whereas individuals discharged at sentence expiration can only return for a new offense. Conversely, the extremely low hazard ratios for INS ($HR = 0.11$) and U.S. Marshal ($HR = 0.15$) detainers almost certainly reflect transfers out of Iowa's jurisdiction rather than genuinely low recidivism, since those individuals are no longer observable in the state prison system.
 
+From a modeling standpoint, the main takeaway is that the standard Cox model did not fully fit the data. Schoenfeld residual tests showed violations of the proportional hazards assumption (global $\chi^2 = 437.69$, $p < 0.001$), driven mainly by release reason. Stratifying by release reason dropped the global test statistic to $67.15$ while leaving the hazard ratios for age, sex, risk level, and offense type unchanged. That stability is reassuring for the general direction of those effects, but stratification did not solve everything: sex ($p = 0.008$), risk classification ($p = 0.035$), and offense type ($p < 0.001$) still showed nonproportionality, with offense type's test statistic actually rising from $22.81$ to $50.49$. Because of this, the remaining hazard ratios are best read as average effects over the three-year window rather than constant risks at every point after release. 
 
-Release reason exhibited particularly pronounced differences in both the 
-Kaplan–Meier analysis and the initial Cox model. Individuals released to 
-special sentences or paroled to Iowa detainers exhibited higher estimated 
-hazards than individuals discharged at the expiration of their sentences. In 
-contrast, individuals transferred to federal detainers exhibited substantially 
-lower recorded hazards. These differences highlight the importance of 
-considering release circumstances when analyzing reincarceration. However, 
-they should not be interpreted as evidence that particular release 
-arrangements directly cause or prevent reincarceration.
-
-An important methodological finding was the violation of the proportional 
-hazards assumption. Although the initial Cox model identified statistically 
-significant associations, Schoenfeld residual tests indicated that several 
-predictor associations varied over time. This finding is consistent with the 
-literature emphasizing that a single hazard ratio may conceal changes in 
-predictor effects throughout follow-up.
-
-Stratification by release reason allowed differences in baseline hazard 
-patterns across release categories to be accommodated. Despite this 
-modification, the estimated hazard ratios for the remaining predictors changed 
-relatively little. This suggests that the general direction and magnitude of 
-these associations were relatively consistent across the two model 
-specifications.
-
-However, statistically significant evidence of nonproportionality remained for 
-sex, risk classification, and offense type. These findings demonstrate that 
-stratification is useful for accommodating nonproportionality associated with 
-a selected variable but does not necessarily resolve violations associated 
-with other predictors.
-
-The initial model's concordance of 0.638 indicated modest discriminatory 
-ability. Although the model identified associations with reincarceration, the 
-included predictors did not fully explain differences in event timing. 
-Additional information concerning post-release circumstances, access to 
-resources, employment, and other individual or environmental characteristics 
-may help explain variation in reincarceration outcomes, although these 
-potential factors were not evaluated in the present analysis.
-
-Overall, the findings illustrate the value of survival analysis for examining 
-reincarceration while emphasizing the importance of evaluating model 
-assumptions before interpreting hazard ratios.
+Finally, the initial model's concordance of $0.638$ showed modest predictive power. Static prison-exit records can only explain so much about who returns and when. Post-release factors that were not in this dataset—such as employment, housing stability, substance use treatment, and community support—likely account for a large share of the remaining variation. In addition, right-censoring all non-returning individuals at a fixed 1,095-day cutoff is an analytical assumption, as actual follow-up times could not be verified from the raw records.   
 
 ## Conclusion
+In this cohort of 31,700 Iowa prison releases, 36.9% of individuals returned to prison within three years, with reincarcerations peaking around months six and seven before tapering off. Age, sex, risk classification, offense type, and release reason were all significantly associated with time to reincarceration, with release supervision type showing the sharpest differences.   
 
-This study applied survival analysis and Cox proportional hazards regression 
-to examine factors associated with time to reincarceration following release 
-from Iowa prisons. Among the 31,700 release records analyzed, 36.9% had a 
-recorded reincarceration event, with substantial variation in both event 
-occurrence and timing across demographic, offense, risk classification, and 
-release characteristics.
+At the same time, formal diagnostic testing showed that a standard Cox model misses important time-varying dynamics. Stratifying by release reason reduced the severity of the proportional hazards violation without altering the other predictors' estimates, yet nonproportionality persisted for sex, risk level, and offense type. Future work on this dataset would benefit from verified individual follow-up times, competing-risk models to handle out-of-state or federal transfers, and time-varying covariate specifications to capture how risk shifts over the months following release. 
 
-The initial Cox model identified associations between reincarceration and age, 
-sex, risk classification, offense type, and release reason. Increasing age was 
-associated with a lower estimated hazard, while males and individuals 
-classified as high risk exhibited higher estimated hazards. Release reason 
-demonstrated particularly pronounced differences, highlighting the importance 
-of release circumstances when examining reincarceration outcomes.
-
-However, evaluation of the proportional hazards assumption revealed that 
-several predictor associations varied over time. Stratification by release 
-reason accommodated differences in baseline hazard patterns across release 
-categories, while the estimated hazard ratios for the remaining predictors 
-remained relatively consistent. Despite this modification, evidence of 
-nonproportionality persisted for several predictors, emphasizing the 
-limitations of interpreting their hazard ratios as constant throughout 
-follow-up.
-
-These findings demonstrate the importance of considering not only whether 
-reincarceration occurs but also when it occurs. Survival analysis provides a 
-useful framework for investigating these outcomes, but its validity depends on 
-appropriate treatment of censoring, reliable outcome ascertainment, and 
-careful evaluation of model assumptions.
-
-Future research could incorporate verified individual follow-up durations, 
-competing-event methods, and time-varying predictor effects to better 
-characterize reincarceration patterns. Ultimately, this study illustrates that 
-statistical significance alone is insufficient to establish model adequacy and 
-that evaluating model assumptions is essential for producing meaningful and 
-reliable interpretations of time-to-event data.
 
 ## References
