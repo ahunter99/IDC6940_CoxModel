@@ -370,8 +370,8 @@ $$
 |-----------|---:|--------|
 | Age (per year) | 0.986 | 0.984 – 0.987 |
 | Male (vs. female) | 1.289 | 1.216 – 1.367 |
-| Moderate risk (vs. low) | 1.180 | — |
-| High risk (vs. low) | 1.515 | — |
+| Moderate risk (vs. low) | 1.180 | 1.112 – 1.253	 |
+| High risk (vs. low) | 1.515 | 1.446 - 1.587 |
 | Not assessed (vs. low) | 0.867 | 0.774 – 0.972 |
 | Violent offense (vs. drug) | 0.617 | 0.583 – 0.653 |
 
@@ -392,10 +392,10 @@ Reference: discharged at expiration of sentence
 | Released to special sentence | 2.83 | 2.57 – 3.12 |
 | Paroled to Iowa detainer | 2.60 | 2.19 – 3.08 |
 | Parole granted | 1.89 | 1.80 – 1.99 |
-| Paroled to out-of-state detainer | 1.02 | *p* = 0.871 |
+| Paroled to out-of-state detainer | 1.02 | 0.848 – 1.215 |
 | Paroled w/ immediate discharge | 0.72 | 0.62 – 0.83 |
-| U.S. Marshal detainer | 0.15 | — |
-| INS detainer | 0.11 | — |
+| U.S. Marshal detainer | 0.15 | 0.099 – 0.235 |
+| INS detainer | 0.11 | 0.056 – 0.225 |
 
 
 Release pathway produced the **largest** differences in the model — but these are associations, not evidence that release arrangements cause or prevent return.
@@ -415,10 +415,10 @@ Scaled Schoenfeld residual tests on the initial model:
 | Risk classification | 31.01 | <0.001 |
 | Offense type | 22.81 | <0.001 |
 | Sex | 7.89 | 0.005 |
-| Age | — | 0.115 |
+| Age | 2.49 | 0.115 |
 
 
-Several predictor effects **vary over follow-up**. A single hazard ratio may not describe them well — exactly what Bellera et al. [-@bellera2010] warned about.
+Several predictor effects **vary over follow-up**. A single hazard ratio may not describe them well.
 
 Release reason showed the strongest violation → **stratify on it**.
 
@@ -464,15 +464,15 @@ Separate baseline hazard for each release category; shared coefficients for ever
 
 ## What This Means {.smaller}
 
-- **Older age and female sex** were associated with lower hazard; **high-risk classification** with higher hazard.
+- Older age and female sex were associated with lower hazard; high-risk classification with higher hazard.
 
-- **Release pathway** showed the largest differences, though federal detainer groups likely reflect unobservable out-of-state returns.
+- Release pathway showed the largest differences, though federal detainer groups likely reflect unobservable out-of-state returns.
 
-- **The methodological finding is the real result:** statistically significant coefficients do not mean the model is adequate.
+- The methodological finding is the real result: statistically significant coefficients do not mean the model is adequate.
 
-- Remaining hazard ratios should be read as **summary estimates across follow-up**, not constant relative hazards at every time point.
+- Remaining hazard ratios should be read as summary estimates across follow-up, not constant relative hazards at every time point.
 
-- Concordance of **0.638** — modest. Post-release employment, housing, and treatment access are not in these data.
+- Concordance of 0.638 — modest. 
 
 ---
 
@@ -480,29 +480,29 @@ Separate baseline hazard for each release category; shared coefficients for ever
 
 - We could not verify whether one person contributes multiple release records — a possible violation of the independence assumption.
 
-- **Follow-up duration could not be verified.** Censoring at 1,095 days is our assumption, not confirmed event-free observation.
+- Follow-up duration could not be verified. Censoring at 1,095 days is our assumption, not confirmed event-free observation.
 
-- **No measure of time served.** The data records neither total time incarcerated nor prior incarcerations which are both established correlates of recidivism and tied to release pathway. 
+- No measure of time served. The data records neither total time incarcerated nor prior incarcerations which are both established correlates of recidivism and tied to release pathway. Also others like, post-release employment, housing, and treatment access are not in these data.
 
-- **Out-of-jurisdiction returns are invisible**, which almost certainly explains the very low detainer-group hazards.
+- Out-of-jurisdiction returns are invisible, which almost certainly explains the very low detainer-group hazards.
 
-- Stratification addressed one violating predictor; **others remain**.
+- Stratification addressed one violating predictor; others remain.
 
 ---
 
 ## Conclusion {.smaller}
 
-- Among 31,700 Iowa release records, **36.9%** ended in reincarceration, with returns peaking **6–7 months** after release.
+- Among 31,700 Iowa release records, 36.9% ended in reincarceration, with returns peaking 6–7 months after release.
 
 - Age, sex, risk classification, offense type, and release pathway were all associated with the hazard of return.
 
-- **The proportional hazards assumption was violated**, and stratification only partly addressed it.
+- The proportional hazards assumption was violated, and stratification only partly addressed it.
 
 - Timing matters: *whether* someone returns and *when* they return are different questions, and only the second can inform when to deploy supervision and reentry resources.
 
 
 
-**Next steps:** predictor-by-time interactions, competing-risk methods for out-of-jurisdiction transfers, and verified individual follow-up durations.
+**Next steps:** predictor-by-time interactions, competing-risk methods for out-of-jurisdiction transfers, and verified individual follow-up duration.
 
 . . .
 

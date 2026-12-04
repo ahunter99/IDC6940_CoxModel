@@ -1912,12 +1912,12 @@ height: 0px !important;
 <tr class="odd">
 <td>Moderate risk (vs. low)</td>
 <td style="text-align: right;">1.180</td>
-<td>—</td>
+<td>1.112 – 1.253</td>
 </tr>
 <tr class="even">
 <td>High risk (vs. low)</td>
 <td style="text-align: right;">1.515</td>
-<td>—</td>
+<td>1.446 - 1.587</td>
 </tr>
 <tr class="odd">
 <td>Not assessed (vs. low)</td>
@@ -1967,7 +1967,7 @@ height: 0px !important;
 <tr class="even">
 <td>Paroled to out-of-state detainer</td>
 <td style="text-align: right;">1.02</td>
-<td><em>p</em> = 0.871</td>
+<td>0.848 – 1.215</td>
 </tr>
 <tr class="odd">
 <td>Paroled w/ immediate discharge</td>
@@ -1977,12 +1977,12 @@ height: 0px !important;
 <tr class="even">
 <td>U.S. Marshal detainer</td>
 <td style="text-align: right;">0.15</td>
-<td>—</td>
+<td>0.099 – 0.235</td>
 </tr>
 <tr class="odd">
 <td>INS detainer</td>
 <td style="text-align: right;">0.11</td>
-<td>—</td>
+<td>0.056 – 0.225</td>
 </tr>
 </tbody>
 </table>
@@ -2027,12 +2027,12 @@ height: 0px !important;
 </tr>
 <tr class="even">
 <td>Age</td>
-<td style="text-align: right;">—</td>
+<td style="text-align: right;">2.49</td>
 <td style="text-align: right;">0.115</td>
 </tr>
 </tbody>
 </table>
-<p>Several predictor effects <strong>vary over follow-up</strong>. A single hazard ratio may not describe them well — exactly what Bellera et al. <span class="citation" data-cites="bellera2010">(<a href="#/references" role="doc-biblioref" onclick>2010</a>)</span> warned about.</p>
+<p>Several predictor effects <strong>vary over follow-up</strong>. A single hazard ratio may not describe them well.</p>
 <p>Release reason showed the strongest violation → <strong>stratify on it</strong>.</p>
 </section>
 <section id="stratified-cox-model" class="slide level2 smaller">
@@ -2110,39 +2110,37 @@ height: 0px !important;
 <section id="what-this-means" class="slide level2 smaller">
 <h2>What This Means</h2>
 <ul>
-<li><p><strong>Older age and female sex</strong> were associated with lower hazard; <strong>high-risk classification</strong> with higher hazard.</p></li>
-<li><p><strong>Release pathway</strong> showed the largest differences, though federal detainer groups likely reflect unobservable out-of-state returns.</p></li>
-<li><p><strong>The methodological finding is the real result:</strong> statistically significant coefficients do not mean the model is adequate.</p></li>
-<li><p>Remaining hazard ratios should be read as <strong>summary estimates across follow-up</strong>, not constant relative hazards at every time point.</p></li>
-<li><p>Concordance of <strong>0.638</strong> — modest. Post-release employment, housing, and treatment access are not in these data.</p></li>
+<li><p>Older age and female sex were associated with lower hazard; high-risk classification with higher hazard.</p></li>
+<li><p>Release pathway showed the largest differences, though federal detainer groups likely reflect unobservable out-of-state returns.</p></li>
+<li><p>The methodological finding is the real result: statistically significant coefficients do not mean the model is adequate.</p></li>
+<li><p>Remaining hazard ratios should be read as summary estimates across follow-up, not constant relative hazards at every time point.</p></li>
+<li><p>Concordance of 0.638 — modest.</p></li>
 </ul>
 </section>
 <section id="limitations" class="slide level2 smaller">
 <h2>Limitations</h2>
 <ul>
 <li><p>We could not verify whether one person contributes multiple release records — a possible violation of the independence assumption.</p></li>
-<li><p><strong>Follow-up duration could not be verified.</strong> Censoring at 1,095 days is our assumption, not confirmed event-free observation.</p></li>
-<li><p><strong>No measure of time served.</strong> The data records neither total time incarcerated nor prior incarcerations which are both established correlates of recidivism and tied to release pathway.</p></li>
-<li><p><strong>Out-of-jurisdiction returns are invisible</strong>, which almost certainly explains the very low detainer-group hazards.</p></li>
-<li><p>Stratification addressed one violating predictor; <strong>others remain</strong>.</p></li>
+<li><p>Follow-up duration could not be verified. Censoring at 1,095 days is our assumption, not confirmed event-free observation.</p></li>
+<li><p>No measure of time served. The data records neither total time incarcerated nor prior incarcerations which are both established correlates of recidivism and tied to release pathway. Also others like, post-release employment, housing, and treatment access are not in these data.</p></li>
+<li><p>Out-of-jurisdiction returns are invisible, which almost certainly explains the very low detainer-group hazards.</p></li>
+<li><p>Stratification addressed one violating predictor; others remain.</p></li>
 </ul>
 </section>
 <section id="conclusion" class="slide level2 smaller">
 <h2>Conclusion</h2>
 <ul>
-<li><p>Among 31,700 Iowa release records, <strong>36.9%</strong> ended in reincarceration, with returns peaking <strong>6–7 months</strong> after release.</p></li>
+<li><p>Among 31,700 Iowa release records, 36.9% ended in reincarceration, with returns peaking 6–7 months after release.</p></li>
 <li><p>Age, sex, risk classification, offense type, and release pathway were all associated with the hazard of return.</p></li>
-<li><p><strong>The proportional hazards assumption was violated</strong>, and stratification only partly addressed it.</p></li>
+<li><p>The proportional hazards assumption was violated, and stratification only partly addressed it.</p></li>
 <li><p>Timing matters: <em>whether</em> someone returns and <em>when</em> they return are different questions, and only the second can inform when to deploy supervision and reentry resources.</p></li>
 </ul>
-<p><strong>Next steps:</strong> predictor-by-time interactions, competing-risk methods for out-of-jurisdiction transfers, and verified individual follow-up durations.</p>
+<p><strong>Next steps:</strong> predictor-by-time interactions, competing-risk methods for out-of-jurisdiction transfers, and verified individual follow-up duration.</p>
 </section>
 <section id="references" class="slide level2 smaller scrollable">
 <h2>References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-bellera2010" class="csl-entry" role="listitem">
-Bellera, Carine A., Gaëtan MacGrogan, Marc Debled, Christine Tunon de Lara, Véronique Brouste, and Simone Mathoulin-Pélissier. 2010. <span>“Variables with Time-Varying Effects and the Cox Model: Some Statistical Concepts Illustrated with a Prognostic Factor Study in Breast Cancer.”</span> <em>BMC Medical Research Methodology</em> 10 (1): 20. <a href="https://doi.org/10.1186/1471-2288-10-20">https://doi.org/10.1186/1471-2288-10-20</a>.
-</div>
+<div id="refs" role="list">
+
 </div>
 </section>
 <section id="thank-you" class="slide level2 center">
