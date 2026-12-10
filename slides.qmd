@@ -34,6 +34,7 @@ library(survival)
 library(survminer)
 library(gt)
 library(knitr)
+library(patchwork)
 
 # --- Load and clean (same pipeline as the paper) ---------------------
 data_raw <- read_csv("ipr_dataset.csv", na = c("", "NA"))
@@ -76,6 +77,39 @@ cox_strat <- coxph(
 
 zph_init  <- cox.zph(cox_model)
 zph_strat <- cox.zph(cox_strat)
+
+# --- Piecewise model estimates (Table 7 of the report) ---------------
+period_levels <- c("0–90", "91–180", "181–365", "366–730", "731–1,095")
+
+pw <- tribble(
+  ~term,                  ~period,     ~hr,  ~lo,  ~hi,
+  "Male (vs. female)",    "0–90",      1.03, 0.82, 1.30,
+  "Male (vs. female)",    "91–180",    1.12, 0.96, 1.32,
+  "Male (vs. female)",    "181–365",   1.28, 1.14, 1.43,
+  "Male (vs. female)",    "366–730",   1.35, 1.22, 1.49,
+  "Male (vs. female)",    "731–1,095", 1.42, 1.24, 1.63,
+  "High risk (vs. low)",  "0–90",      1.18, 0.98, 1.43,
+  "High risk (vs. low)",  "91–180",    1.53, 1.35, 1.74,
+  "High risk (vs. low)",  "181–365",   1.59, 1.46, 1.74,
+  "High risk (vs. low)",  "366–730",   1.50, 1.38, 1.62,
+  "High risk (vs. low)",  "731–1,095", 1.53, 1.38, 1.70,
+  "Property (vs. drug)",  "0–90",      1.40, 1.13, 1.74,
+  "Property (vs. drug)",  "91–180",    0.97, 0.84, 1.11,
+  "Property (vs. drug)",  "181–365",   0.86, 0.78, 0.94,
+  "Property (vs. drug)",  "366–730",   0.76, 0.70, 0.83,
+  "Property (vs. drug)",  "731–1,095", 0.69, 0.62, 0.78,
+  "Public order (vs. drug)", "0–90",      1.65, 1.28, 2.14,
+  "Public order (vs. drug)", "91–180",    0.84, 0.69, 1.01,
+  "Public order (vs. drug)", "181–365",   0.76, 0.67, 0.87,
+  "Public order (vs. drug)", "366–730",   0.78, 0.70, 0.87,
+  "Public order (vs. drug)", "731–1,095", 0.63, 0.54, 0.73,
+  "Violent (vs. drug)",   "0–90",      0.96, 0.75, 1.23,
+  "Violent (vs. drug)",   "91–180",    0.70, 0.60, 0.83,
+  "Violent (vs. drug)",   "181–365",   0.58, 0.52, 0.64,
+  "Violent (vs. drug)",   "366–730",   0.60, 0.55, 0.66,
+  "Violent (vs. drug)",   "731–1,095", 0.56, 0.50, 0.64
+) %>%
+  mutate(period = factor(period, levels = period_levels))
 ```
 
 
@@ -107,8 +141,6 @@ Analyzed with survival analysis
 Our question: which demographic, risk, offense, and release characteristics are associated with the **hazard** of reincarceration — and do those associations hold steady over three years?
 :::
 
-. . .
-
 ---
 
 ## The Data {.smaller}
@@ -118,9 +150,9 @@ Our question: which demographic, risk, offense, and release characteristics are 
 ::: {.columns}
 ::: {.column width="55%"}
 - **31,703** case-level release records
-- Release cohorts **FY2016 – FY2022**
+- Releases from **July 2015 – June 2022** (FY2016 cohort onward)
 - Parole, work release, or discharge
-- Uniform **three-year** tracking window
+- Reincarceration status tracked over **three years**
 :::
 
 ::: {.column width="45%"}
@@ -130,15 +162,12 @@ Our question: which demographic, risk, offense, and release characteristics are 
 - Sex
 - Risk classification
 - Offense type
-- Release supervision reason
+- Release reason
 - Days to reincarceration
 :::
 :::
 
-**Analysis sample:** 31,700 records (3 removed for missing sex) · **11,699 events (36.9%)**
-
-. . .
-
+**Analysis sample:** 31,700 release records (3 removed for missing sex) · **11,699 events (36.9%)**
 
 ---
 
@@ -148,7 +177,8 @@ Our question: which demographic, risk, offense, and release characteristics are 
 ::: {.column width="45%"}
 - Clock starts at **release**
 - Event = return to prison
-- No return by the end of follow-up → **right-censored at 1,095 days**
+- No recorded return → **right-censored at 1,095 days**
+- The data give no individual last-observed date, so 1,095 days is an **approximation** of follow-up
 - 6 same-day returns set to 0.5 days so they stay in the risk set
 :::
 
@@ -199,15 +229,17 @@ df %>%
 
 - Returns are **rare in month one**, then climb sharply
 - Peak around **months 6–7** (~570 per month)
-- Decline to roughly **150 per month** by the end of follow-up
-- Mean time to reincarceration: **449 days**
+- Decline to roughly **150 per month** in the final six months
+- Mean time to reincarceration among those who returned: **449 days**
 
 ---
 
 ## Group Differences {.smaller}
 
+Three-year reincarceration rates (unadjusted)
+
 ::: {.columns}
-::: {.column width="50%"}
+::: {.column width="34%"}
 **Offense type**
 
 | Type | Rate |
@@ -217,8 +249,20 @@ df %>%
 | Property | 37.4% |
 | Public Order | 31.8% |
 | Violent | 29.2% |
+:::
 
-::: {.column width="50%"}
+::: {.column width="33%"}
+**Risk classification**
+
+| Level | Rate |
+|-------|-----:|
+| High | 42.0% |
+| Moderate | 35.6% |
+| Low | 31.4% |
+| Not Assessed | 26.6% |
+:::
+
+::: {.column width="33%"}
 **Sex**
 
 | Sex | Rate |
@@ -228,23 +272,10 @@ df %>%
 :::
 :::
 
-::: {.column width="50%"}
-**Risk classification**
-
-| Level | Rate |
-|-------|-----:|
-| High | 42.0% |
-| Moderate | 35.6% |
-| Low | 31.4% |
-| Not Assessed | 26.6% |
-
-
-:::
-:::
 
 ---
 
-## Release Pathway Matters Most {.smaller}
+## Release Reason {.smaller}
 
 ```{r pathway-rates}
 df %>%
@@ -259,14 +290,11 @@ df %>%
   tab_options(table.font.size = "70%")
 ```
 
-
 ---
 
 ## Kaplan–Meier Curves {.smaller}
 
 ```{r km-plots, fig.height=4.4, fig.width=10}
-library(patchwork)
-
 pal3 <- c("#257de0", "#00b894", "#ec4647")  # low → high hazard
 pal2 <- c("#257de0", "#ec4647")
 
@@ -315,7 +343,6 @@ p4 <- km_panel(d_rel, "exit_sup_reason",
 ```
 *Selected categories shown for legibility; full results in the hazard ratio tables*
 
-
 ---
 
 ## Log-Rank Tests
@@ -327,10 +354,7 @@ p4 <- km_panel(d_rel, "exit_sup_reason",
 | Risk classification | 367.29 | 3 | <0.001 |
 | Sex | 98.53 | 1 | <0.001 |
 
-
 These are **unadjusted** comparisons — they don't account for relationships among the predictors. That motivates a multivariable model.
-
-. . .
 
 ---
 
@@ -358,11 +382,10 @@ $$
 **The core assumption:** the hazard ratio for a predictor stays constant across the whole follow-up period.
 :::
 
-. . .
 
 ---
 
-## Initial Cox Model: Who {.smaller}
+## Initial Cox Model: Individual Characteristics {.smaller}
 
 31,700 records · 11,699 events · LR χ² = 2,776.51, df = 16, *p* < 0.001 · **concordance = 0.638**
 
@@ -370,37 +393,36 @@ $$
 |-----------|---:|--------|
 | Age (per year) | 0.986 | 0.984 – 0.987 |
 | Male (vs. female) | 1.289 | 1.216 – 1.367 |
-| Moderate risk (vs. low) | 1.180 | 1.112 – 1.253	 |
-| High risk (vs. low) | 1.515 | 1.446 - 1.587 |
+| Moderate risk (vs. low) | 1.180 | 1.112 – 1.253 |
+| High risk (vs. low) | 1.515 | 1.446 – 1.587 |
 | Not assessed (vs. low) | 0.867 | 0.774 – 0.972 |
-| Violent offense (vs. drug) | 0.617 | 0.583 – 0.653 |
-
+| Other offense (vs. drug) | 1.152 | 1.077 – 1.232 |
+| Property (vs. drug) | 0.824 | 0.785 – 0.866 |
+| Public order (vs. drug) | 0.783 | 0.734 – 0.837 |
+| Violent (vs. drug) | 0.615 | 0.581 – 0.651 |
 
 - Each additional year of age → **1.4% lower** hazard
 - High-risk classification → **51.5% higher** hazard than low risk
-- Violent offenses → **38.3% lower** hazard than drug offenses
-. . .
+- Violent offenses → **38.5% lower** hazard than drug offenses
 
 ---
 
-## Initial Cox Model: Release Pathway {.smaller}
+## Initial Cox Model: Release Reason {.smaller}
 
 Reference: discharged at expiration of sentence
 
 | Release reason | HR | 95% CI |
 |----------------|---:|--------|
-| Released to special sentence | 2.83 | 2.57 – 3.12 |
-| Paroled to Iowa detainer | 2.60 | 2.19 – 3.08 |
-| Parole granted | 1.89 | 1.80 – 1.99 |
-| Paroled to out-of-state detainer | 1.02 | 0.848 – 1.215 |
-| Paroled w/ immediate discharge | 0.72 | 0.62 – 0.83 |
-| U.S. Marshal detainer | 0.15 | 0.099 – 0.235 |
-| INS detainer | 0.11 | 0.056 – 0.225 |
+| Released to special sentence | 2.833 | 2.573 – 3.119 |
+| Paroled to Iowa detainer | 2.598 | 2.189 – 3.084 |
+| Parole granted | 1.891 | 1.796 – 1.991 |
+| Paroled to out-of-state detainer | 1.015 | 0.848 – 1.215 |
+| Paroled w/ immediate discharge | 0.719 | 0.621 – 0.834 |
+| U.S. Marshal detainer | 0.153 | 0.099 – 0.235 |
+| INS detainer | 0.112 | 0.056 – 0.225 |
 
+- Release reason had the **widest range** of hazard ratios in the model
 
-Release pathway produced the **largest** differences in the model — but these are associations, not evidence that release arrangements cause or prevent return.
-
-. . .
 
 ---
 
@@ -408,27 +430,24 @@ Release pathway produced the **largest** differences in the model — but these 
 
 Scaled Schoenfeld residual tests on the initial model:
 
-| Term | χ² | *p* |
-|------|---:|----:|
-| **Global** | **437.69** | **<0.001** |
-| Release reason | 370.66 | <0.001 |
-| Risk classification | 31.01 | <0.001 |
-| Offense type | 22.81 | <0.001 |
-| Sex | 7.89 | 0.005 |
-| Age | 2.49 | 0.115 |
+| Term | χ² | df | *p* |
+|------|---:|---:|----:|
+| **Global** | **437.69** | **16** | **<0.001** |
+| Release reason | 370.66 | 7 | <0.001 |
+| Risk classification | 31.01 | 3 | <0.001 |
+| Offense type | 22.81 | 4 | <0.001 |
+| Sex | 7.89 | 1 | 0.005 |
+| Age | 2.49 | 1 | 0.115 |
 
-
-Several predictor effects **vary over follow-up**. A single hazard ratio may not describe them well.
+Several predictor effects vary over follow-up. A single hazard ratio may not describe them well.
 
 Release reason showed the strongest violation → **stratify on it**.
-
-. . .
 
 ---
 
 ## Stratified Cox Model {.smaller}
 
-Separate baseline hazard for each release category; shared coefficients for everything else.
+Separate baseline hazard for each release reason; shared coefficients for everything else.
 
 ::: {.columns}
 ::: {.column width="50%"}
@@ -439,40 +458,96 @@ Separate baseline hazard for each release category; shared coefficients for ever
 | Age | 0.986 | 0.986 |
 | Male | 1.289 | 1.290 |
 | High risk | 1.515 | 1.511 |
-| Violent | 0.617 | 0.617 |
+| Violent | 0.615 | 0.617 |
 :::
 
 ::: {.column width="50%"}
-**PH test after stratification**
+**PH tests after stratification**
 
-| Term | Before | After |
+| Term | Before | After (*p*) |
 |------|-------:|------:|
-| Global | 437.69 | **67.15** |
-| Risk | 31.01 | 8.63 |
-| Offense | 22.81 | **50.49** |
+| Global | 437.69 | **67.15** (<0.001) |
+| Risk | 31.01 | 8.63 (0.035) |
+| Sex | 7.89 | 7.15 (0.008) |
+| Offense | 22.81 | **50.49** (<0.001) |
+| Age | 2.49 | 0.44 (0.506) |
 :::
 :::
 
-
-- Global statistic dropped sharply — stratification helped
-- But it **did not resolve** the violation: global *p* < 0.001
+- Global statistic dropped sharply — stratification **reduced** the violations
+- But it **did not remove** them: sex, risk, and offense type still fail
 - Offense type's violation got **worse**
 
-. . .
+---
+
+## Piecewise Cox Model {.smaller}
+
+Let the effects of sex, risk, and offense type **differ by period** since release
+
+- Follow-up split into five periods: **0–90, 91–180, 181–365, 366–730, 731–1,095 days** (3, 6, 12 months, 2 years)
+- Release reason stays a **stratification** variable
+- Each period-specific HR applies to people **still free of reincarceration** at the start of that period
+
+::: {.columns}
+::: {.column width="50%"}
+**PH tests, piecewise model**
+
+| Term | χ² | df | *p* |
+|------|---:|---:|----:|
+| Age | 1.81 | 1 | 0.178 |
+| Sex × period | 4.43 | 5 | 0.489 |
+| Risk × period | 19.27 | 15 | 0.202 |
+| Offense × period | 12.68 | 20 | 0.891 |
+| **Global** | **39.28** | **41** | **0.547** |
+:::
+
+::: {.column width="50%"}
+**Model fit**
+
+| Model | AIC |
+|-------|----:|
+| Stratified | 214,298 |
+| Piecewise | **214,240** |
+
+No remaining evidence of PH violations, and a better fit.
+:::
+:::
+
+---
+
+## How Effects Change Over Time {.smaller}
+
+```{r piecewise-plot, fig.height=4.6, fig.width=11}
+ggplot(pw, aes(period, hr, group = term)) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.15, colour = "#3a86d4") +
+  geom_line(colour = "#3a86d4") +
+  geom_point(size = 2.2, colour = "#d1495b") +
+  scale_y_log10() +
+  facet_wrap(~ term, nrow = 1) +
+  labs(x = "Days since release", y = "Hazard ratio (log scale)") +
+  theme_minimal(base_size = 11) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        strip.text  = element_text(face = "bold"))
+```
+
+- **Sex:** no difference in the first 90 days (1.03); male HR rises to **1.42** after two years
+- **Offense type changes direction:** property and public order are higher than drug in the first 90 days, lower from day 181 on
+- **High risk** is not predictive in the first 90 days (1.18, 0.98–1.43), then ~1.5
 
 ---
 
 ## What This Means {.smaller}
 
-- Older age and female sex were associated with lower hazard; high-risk classification with higher hazard.
+- Older age was associated with a lower hazard; men and high-risk individuals had higher hazards.
 
-- Release pathway showed the largest differences, though federal detainer groups likely reflect unobservable out-of-state returns.
+- Release reason showed the widest range of hazard ratios.
 
-- The methodological finding is the real result: statistically significant coefficients do not mean the model is adequate.
+- A single hazard ratio **averaged opposing early and late effects**. For offense type, it hid an early effect running the other way.
 
-- Remaining hazard ratios should be read as summary estimates across follow-up, not constant relative hazards at every time point.
+- Statistically significant coefficients do not mean the model is adequate: checking the PH assumption changed the story.
 
-- Concordance of 0.638 — modest. 
+- Concordance of 0.638 — modest. Static prison-exit records explain only part of who returns and when.
 
 ---
 
@@ -480,13 +555,9 @@ Separate baseline hazard for each release category; shared coefficients for ever
 
 - We could not verify whether one person contributes multiple release records — a possible violation of the independence assumption.
 
-- Follow-up duration could not be verified. Censoring at 1,095 days is our assumption, not confirmed event-free observation.
+- No individual last-observed date. Censoring at 1,095 days is an approximation, not confirmed event-free follow-up.
 
-- No measure of time served. The data records neither total time incarcerated nor prior incarcerations which are both established correlates of recidivism and tied to release pathway. Also others like, post-release employment, housing, and treatment access are not in these data.
-
-- Out-of-jurisdiction returns are invisible, which almost certainly explains the very low detainer-group hazards.
-
-- Stratification addressed one violating predictor; others remain.
+- No measure of time served or prior incarcerations, both established correlates of recidivism and tied to release reason. Post-release employment, housing, and treatment access are also missing.
 
 ---
 
@@ -494,36 +565,44 @@ Separate baseline hazard for each release category; shared coefficients for ever
 
 - Among 31,700 Iowa release records, 36.9% ended in reincarceration, with returns peaking 6–7 months after release.
 
-- Age, sex, risk classification, offense type, and release pathway were all associated with the hazard of return.
+- In the initial model, age, sex, risk classification, offense type, and release reason were all associated with the hazard of return.
 
-- The proportional hazards assumption was violated, and stratification only partly addressed it.
+- The proportional hazards assumption was violated. Stratification reduced the violations; a piecewise model removed them and fit better.
 
-- Timing matters: *whether* someone returns and *when* they return are different questions, and only the second can inform when to deploy supervision and reentry resources.
+- The male excess hazard emerged mainly after six months, and offense-type effects reversed direction after the first 90 days.
 
+- **When** a predictor matters can be as informative as **whether** it matters. Only timing can inform when to deploy supervision and reentry resources.
 
-
-**Next steps:** predictor-by-time interactions, competing-risk methods for out-of-jurisdiction transfers, and verified individual follow-up duration.
-
-. . .
+**Next steps:** competing-risk methods for out-of-jurisdiction transfers, verified individual follow-up, and person-level IDs to handle repeat releases.
 
 ---
 
 ## References {.smaller}
 
-::: {#refs}
-:::
+- Abadi, Alireza, Parvin Yavari, Monireh Dehghani-Arani, et al. 2014. “Cox Models Survival Analysis Based on Breast Cancer Treatments.” Iranian Journal of Cancer Prevention 7 (3): 124–29.
+
+- Bellera, Carine A., Gaëtan MacGrogan, Marc Debled, Christine Tunon de Lara, Véronique Brouste, and Simone Mathoulin-Pélissier. 2010. “Variables with Time-Varying Effects and the Cox Model: Some Statistical Concepts Illustrated with a Prognostic Factor Study in Breast Cancer.” BMC Medical Research Methodology 10 (1): 20. https://doi.org/10.1186/1471-2288-10-20.
+
+- Chau-Kuang, Chen. 2010. “Analyzing Student Learning Outcome: Stratified Cox Proportional Hazards Model.” International Journal of Technology, Knowledge and Society 6 (1): 167–78. https://www.proquest.com/scholarly-journals/analyzing-student-learning-outcome-stratified-cox/docview/2737145795/se-2.
+
+- Dirick, Lore, Gerda Claeskens, and Bart Baesens. 2017. “Time to Default in Credit Scoring Using Survival Analysis: A Benchmark Study.” The Journal of the Operational Research Society 68 (6): 652–65. https://www.proquest.com/scholarly-journals/time-default-credit-scoring-using-survival/docview/1892983862/se-2.
+
+- Hidayat, Yuyun, Sukono, Betty Subartini, Nida Khairunnisa, Aceng Sambas, and Titi Purwandari. 2022. “An Estimated Analysis of Willingness to Wait Time to Pay Rice Agricultural Insurance Premiums Using Cox’s Proportional Hazards Model.” Mathematics 10 (21): 3935. https://www.proquest.com/scholarly-journals/estimated-analysis-willingness-wait-time-pay-rice/docview/2734653773/se-2.
+
+- Iketle, Aretha M., Lizelle Fletcher, and Chen Ding-Geng. 2024. “Modified Cox Models: A Simulation Study on Different Survival Distributions, Censoring Rates, and Sample Sizes.” Mathematics 12 (18): 2903. https://www.proquest.com/scholarly-journals/modified-cox-models-simulation-study-on-different/docview/3110582165/se-2.
+
+- Ilari Kuitunen, Ville T. Ponkilainen, Atte Nikkilä. 2023. “Survival Analysis and Cox Proportional Hazards Model Reporting in Pediatric Leukemia Studies—a Systematic Review.” SN Compr. Clin. Med 5 (24). https://doi.org/10.1007/s42399-022-01367-y.
+
+- Lee, Seung Won. 2023. “Kaplan-Meier and Cox Proportional Hazards Regression in Survival Analysis: Statistical Standard and Guideline of Life Cycle Committee.” Life Cycle 3: e8. https://doi.org/10.54724/lc.2023.e8.
+
+- M. S. K, K. N. Reddy, J. Preetha, and S. Murugan. 2024. Survival Analysis with Cox Proportional Hazards Model in Predicting Patient Outcomes. 1155–61. https://doi.org/10.1109/ICESC60852.2024.10689732.
+
+- Soobramoney, Judah, Retius Chifurira, Knowledge Chinhamu, and Temesgen Zewotir. 2023. “Identifying the Key Hazards Behind Website Drop-Offs by Solving a Survival Problem.” Applied Sciences 13 (14): 8248. https://www.proquest.com/scholarly-journals/identifying-key-hazards-behind-website-drop-offs/docview/2842961357/se-2.
+
+- Wuryandari, Triastuti, Sri H. Kartiko, and Danardono. 2018. “The Cox Proportional Hazard Model on Duration of Birth Process.” Journal of Physics: Conference Series 1025 (1). https://www.proquest.com/scholarly-journals/cox-proportional-hazard-model-on-duration-birth/docview/2572271509/se-2.
 
 ---
 
 ## Thank You {.center}
 
 **Questions?**
-
-
-
-
-
-
-
-
-
